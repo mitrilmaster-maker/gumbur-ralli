@@ -4,7 +4,7 @@
   const THEME_ENV = { forest: 'day', canyon: 'dusk', volcano: 'night', studio: 'studio' };
   // --- yükleyici: bütün dosyalar oyun açılırken iner, sonra tarayıcı saklar ---
   R.load = async (progress) => {
-    const V = '?v=3', img = [], sizes = R.low ? 512 : 1024; let done = 0;
+    const V = '?v=4', img = [], sizes = R.low ? 512 : 1024; let done = 0;
     for (let i = 0; i < 6; i++) for (const k of 'con') img.push(`h${i}_${k}`);
     for (const g of ['dirt', 'grass', 'rock', 'sand', 'lava', 'bark']) img.push(g + '_c', g + '_n');
     img.push('needle', 'tuft', 'face', 'day', 'dusk', 'night'); const envs = ['day', 'dusk', 'night', 'studio'], total = img.length + envs.length + 1, tick = (x) => { progress(++done / total); return x; };

@@ -32,7 +32,28 @@
   function toggles() { return `<button class="tog ${S.auto ? 'on' : ''}" data-t="auto">Otomatik gaz<i></i></button><button class="tog ${S.mute ? '' : 'on'}" data-t="mute">Ses ve müzik<i></i></button>${race ? '' : `<button class="tog ${low ? 'on' : ''}" data-t="lite">Hızlı görüntü (yavaş tablet)<i></i></button>`}`; }
   const wireTog = (r) => on(r, '.tog', b => { const k = b.dataset.t; if (k === 'lite') { S.lite = !low; save(); location.reload(); return; } S[k] = !S[k]; b.classList.toggle('on', k === 'mute' ? !S.mute : S.auto); A.mute(S.mute); save(); });
   function pop(html, wire) { const d = document.createElement('div'); d.className = 'pop'; d.innerHTML = `<div>${html}</div>`; ui.append(d); wire(d, () => d.remove()); return d; }
-  const settings = () => pop(`<h2>Ayarlar</h2>${toggles()}<p class="note">Otomatik gaz açıkken araç kendi gider, sen yalnızca yön verirsin.</p><button class="btn">Tamam</button>`, (d, x) => { wireTog(d); on(d, '.btn', x); });
+  // Kayıt kodu: para ve geliştirmeleri başka tablete ya da yeni ana ekran simgesine taşır. Kod cihazdan çıkmaz, kullanıcı kopyalar.
+  const PART = ['money', 'hero', 'car', 'pal', 'names', 'cu', 'hu', 'best'], sum = (t) => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+  const packSave = () => { const t = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(PART.map(k => S[k]))))); return `GR1.${t}.${sum(t)}`; };
+  const readSave = (code) => {
+    const m = /^GR1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/.exec(code.replace(/\s/g, '')); if (!m || sum(m[1]) !== m[2]) return null;
+    try {
+      const o = Object.fromEntries(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))).map((v, i) => [PART[i], v])), int = (v, hi) => G.clamp(Math.floor(+v) || 0, 0, hi), six = [0, 1, 2, 3, 4, 5];
+      const ups = (u) => Object.fromEntries(six.filter(i => u && u[i]).map(i => [i, Object.fromEntries(Object.entries(u[i]).filter(([k]) => /^[a-z]{1,8}$/i.test(k)).map(([k, v]) => [k, int(v, G.UP_MAX)]))]));
+      return { money: int(o.money, 9999999), hero: int(o.hero, 5), car: int(o.car, 5), pal: six.map(i => int(o.pal && o.pal[i], G.PALS.length - 1)), names: Object.fromEntries(six.filter(i => o.names && o.names[i]).map(i => [i, String(o.names[i]).replace(/[<>&"]/g, '').slice(0, 11)])), cu: ups(o.cu), hu: ups(o.hu), best: Object.fromEntries(G.TRACKS.filter(t => o.best && o.best[t.id]).map(t => [t.id, G.clamp(int(o.best[t.id], 6), 1, 6)])) };
+    } catch { return null; }
+  };
+  const moveSave = () => pop(`<h2>Kaydı taşı</h2><p class="note">1. Eski oyunda kodu kopyala. 2. Yeni simgeyle açtığın oyunda aşağıya yapıştır.</p><button class="btn y" data-x="copy">Kodu kopyala</button><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kodu buraya yapıştır"><p class="note" id="cmsg">Bu oyunda şu an ${S.money} para var.</p><div class="acts"><button class="btn g" data-x="no">Kapat</button><button class="btn" data-x="load">Yükle</button></div>`, (d, x) => {
+    const inp = $('#code', d), say = (t) => { $('#cmsg', d).textContent = t; }; let sure = null;
+    on(d, '[data-x]', async b => {
+      const k = b.dataset.x; if (k === 'no') return x();
+      if (k === 'copy') { const c = packSave(); try { await navigator.clipboard.writeText(c); say('Kopyalandı. Şimdi yeni simgeyle aç ve yapıştır.'); } catch { inp.value = c; inp.focus(); inp.select(); say('Kutudaki kodu basılı tutup kopyala.'); } return; }
+      const n = readSave(inp.value); if (!n) { say('Bu kod eksik ya da yanlış. Yeniden kopyalayıp dene.'); return; }
+      if (sure !== inp.value) { sure = inp.value; say(`Kodda ${n.money} para var. Buradaki kaydın yerine geçecek. Eminsen yeniden Yükle'ye bas.`); return; }
+      Object.assign(S, n); save(); location.reload();
+    });
+  });
+  const settings = () => pop(`<h2>Ayarlar</h2>${toggles()}<p class="note">Otomatik gaz açıkken araç kendi gider, sen yalnızca yön verirsin.</p><div class="acts"><button class="btn g" data-m>Kaydı taşı</button><button class="btn" data-ok>Tamam</button></div>`, (d, x) => { wireTog(d); on(d, '[data-ok]', x); on(d, '[data-m]', () => { x(); moveSave(); }); });
 
   function heroes() {
     show.mode = 'hero'; const h = S.hero, X = G.HEROES[h], c = G.colors(h, S.pal[h]); show.set(h, S.car, S.pal[h]); const taken = online && net ? others().map(o => o.hero) : [];
@@ -57,7 +78,7 @@
     });
   }
   // Parkur resimleri oyunun içinden bir kez çekilip dosya olarak eklenir (test/kapak.js)
-  function trackPics() { if (!img.track.length) img.track = G.TRACKS.map((_, i) => `assets/track${i}.webp?v=3`); }
+  function trackPics() { if (!img.track.length) img.track = G.TRACKS.map((_, i) => `assets/track${i}.webp?v=4`); }
   function tracks() {
     trackPics(); show.mode = 'car'; const pos = [[20, 64], [50, 42], [80, 62]];
     put('mapS', `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#1d5145" stroke-width="15"/><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#fff3d6" stroke-width=".9" stroke-dasharray="2.4 2.4"/></svg>
@@ -201,7 +222,7 @@
   const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b' };
   addEventListener('keydown', e => { if (!race || e.target.tagName === 'INPUT') return; A.init(); const k = KEYS[e.code]; if (k) { race.keys[k] = 1; e.preventDefault(); } if (e.repeat) return; if (e.code === 'Space') { e.preventDefault(); race.tap('w'); } if (e.code === 'KeyE' || e.code === 'Enter') race.tap('ult'); const n = '1234'.indexOf(e.key); if (n >= 0 && race.car.slots[n]) race.car.sel = n; if (e.code === 'Escape') pause(); });
   addEventListener('keyup', e => { const k = KEYS[e.code]; if (race && k) race.keys[k] = 0; });
-  addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault()); addEventListener('blur', () => { if (race) { race.ptr.clear(); race.keys = {}; paint(); } }); document.addEventListener('touchmove', e => { if (!e.target.closest('.panel,.res')) e.preventDefault(); }, { passive: false });
+  addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault()); addEventListener('blur', () => { if (race) { race.ptr.clear(); race.keys = {}; paint(); } }); document.addEventListener('touchmove', e => { if (!e.target.closest('.panel,.res')) e.preventDefault(); }, { passive: false });
   document.addEventListener('visibilitychange', () => { if (document.hidden && race && !race.net && !race.over) pause(); });
   function pause() { if (!race || race.over || race.paused) return; const r = race; r.paused = true; A.engine(0, false); pop(`<h2>${r.net ? 'Menü' : 'Mola'}</h2>${r.net ? '<p class="note">Arkadaşın yarışırken oyun durmaz.</p>' : ''}${toggles()}<div class="acts"><button class="btn g" data-x="out">Yarıştan çık</button><button class="btn" data-x="go">Devam</button></div>`, (d, x) => { d.style.zIndex = 5; wireTog(d); on(d, '[data-x]', b => { x(); r.paused = false; if (b.dataset.x === 'out' && race === r) { r.close(); title(); } }); }); }
   $('#pause').addEventListener('click', pause); ui.style.zIndex = 4;

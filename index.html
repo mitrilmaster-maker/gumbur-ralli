@@ -6,7 +6,7 @@
 <meta name="description" content="Tabletlerde dokunmatik oynanan kahramanlı 3D yarış oyunu.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0e12">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=4"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=4"><link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=4"><link rel="manifest" href="manifest.webmanifest?v=4"><meta name="apple-mobile-web-app-title" content="Gümbür Ralli"><meta name="application-name" content="Gümbür Ralli"><link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -31,12 +31,12 @@
 <div id="turn"><svg viewBox="0 0 64 64"><rect x="8" y="20" width="48" height="30" rx="4"/><path d="M20 12a18 18 0 0 1 24 0l3-4v10H37l4-4a13 13 0 0 0-18 0z"/></svg><p>Tableti yan çevir</p></div>
 <div id="load">Oyun yükleniyor…</div>
 <script src="lib/peerjs.min.js"></script>
-<script src="js/data.js?v=3"></script><script src="js/track.js?v=3"></script><script src="js/sim.js?v=3"></script><script src="js/net.js?v=3"></script><script src="js/audio.js?v=3"></script>
+<script src="js/data.js?v=4"></script><script src="js/track.js?v=4"></script><script src="js/sim.js?v=4"></script><script src="js/net.js?v=4"></script><script src="js/audio.js?v=4"></script>
 <script type="module">
 import * as THREE from './lib/three.module.js';
 import { HDRLoader } from './lib/HDRLoader.js';
 window.THREE = THREE;
-for (const f of ['real', 'models', 'fx', 'view', 'show', 'main']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js?v=3`; s.onload = ok; s.onerror = no; document.body.append(s); }).then(() => { if (f === 'real') G.R.HDRLoader = HDRLoader; });
+for (const f of ['real', 'models', 'fx', 'view', 'show', 'main']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `js/${f}.js?v=4`; s.onload = ok; s.onerror = no; document.body.append(s); }).then(() => { if (f === 'real') G.R.HDRLoader = HDRLoader; });
 </script>
 </body>
 </html>

@@ -20,6 +20,7 @@ Tablet tarayıcısında dokunmatik oynanan, kahramanlı 3D yarış oyunu. three.
 | `js/main.js` | Ekranlar, dokunmatik kontroller, kayıt |
 | `assets/` | Kahraman gövdeleri, dokular, gökyüzü ve parkur resimleri |
 | `araclar/` | `assets/` içindeki dosyaları üreten Python betikleri (oyunun çalışması için gerekmez) |
+| `icons/`, `manifest.webmanifest` | Ana ekran simgesi (`araclar/simge.py` ile üretilir) |
 | `lib/` | three.js, PeerJS ve yazı tipleri |
 
 ## Bilgisayarda çalıştırma
