@@ -8,11 +8,11 @@
   const ORIG = G.HEROES.map(h => h.name), upTr = (s) => s.toLocaleUpperCase('tr'); const names = () => G.HEROES.forEach((h, i) => { h.name = S.names[i] || ORIG[i]; if (S.names[i]) h.plate = upTr(S.names[i].replace(/\s/g, '')).slice(0, 3) + ' ' + h.plate.slice(-2); }); names(); A.mute(S.mute);
   const ups = () => ({ ...(S.cu[S.car] || {}), ...(S.hu[S.hero] || {}) });
   // --- çizici ---
-  const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); let pr = Math.min(window.devicePixelRatio || 1, 1.75), W, H; const touch = matchMedia('(pointer:coarse)').matches, low = touch && (navigator.deviceMemory || 4) < 4;
+  const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); let pr = Math.min(window.devicePixelRatio || 1, 1.75), W, H; const touch = matchMedia('(pointer:coarse)').matches, low = /[?&]low\b/.test(location.search) || (touch && (navigator.deviceMemory || 4) < 4); G.R.touch = touch; G.R.low = low; if (touch) pr = Math.min(pr, 1.5);
   const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(pr); gl.setSize(W, H, false); }; addEventListener('resize', size); size();
   let show, img = { hero: [], car: [], w: {}, track: [] }, race = null, net = null, screen = '';
-  const portrait = (i) => G.snap(gl, () => { const g = G.M.hero(i, G.colors(i, S.pal[i])); g.rotation.y = 0.3; if (g.userData.bubble) g.userData.bubble.scale.setScalar(0.2); return g; }, [0, 2.0, 5.6], [0, i === 0 ? 1.55 : 1.45, 0], 34, 220, 220);
-  const carPic = (i) => G.snap(gl, () => { const g = G.M.car(i, S.hero, G.colors(S.hero, S.pal[S.hero])); g.rotation.y = 0.75; return g; }, [0, 3.6, 10], [0, 1.15, 0], 32, 260, 220);
+  const portrait = (i) => G.snap(gl, () => { const g = G.M.hero(i, G.colors(i, S.pal[i]), { still: true }); g.rotation.y = 0.32; return g; }, [0, 1.62, 4.4], [0, [1.42, 1.5, 1.5, 1.42, 1.42, 1.36][i], 0], [15, 14, 14.5, 14, 16, 14.5][i], 220, 220);
+  const carPic = (i) => G.snap(gl, () => { const g = G.M.car(i, S.hero, G.colors(S.hero, S.pal[S.hero]), { hi: true, dirt: 0.1 }); g.rotation.y = 0.7; return g; }, [0, 2.9, 11], [0, 1.1, 0], 28, 260, 220);
   const hx = G.hex, ink = (c) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#0c211c' : '#fff'; };
 
   // --- ekran yardımcıları ---
@@ -56,7 +56,8 @@
       on(r, '[data-c]', b => { S.car = +b.dataset.c; save(); cars(); }); on(r, '[data-a]', b => ({ back: heroes, ok: () => online ? (net ? lobby() : door()) : tracks() })[b.dataset.a]());
     });
   }
-  function trackPics() { if (img.track.length) return; img.track = G.TRACKS.map(d => { const w = new G.World(G.buildTrack(d), true), T = w.T, s = d.boss ? 18 : -22, o = T.at(s, 0, {}), f = T.at(s + 60, 0, {}); w.items(T.items, 1); let b; if (d.boss) { b = G.M.boss(); const q = T.at(s + 26, -1, {}); b.position.set(q.x, q.y, q.z); b.rotation.y = q.th + 0.35; w.scene.add(b); } w.sky.position.set(o.x, o.y - 40, o.z); const cam = new THREE.PerspectiveCamera(62, 1.6, 0.3, 1400); cam.position.set(o.x, o.y + 7, o.z); cam.lookAt(f.x, f.y + 3, f.z); const wv = [W, H]; gl.setPixelRatio(1); gl.setSize(480, 300, false); gl.render(w.scene, cam); const u = cv.toDataURL('image/jpeg', 0.85); gl.setPixelRatio(pr); gl.setSize(...wv, false); w.free(); return u; }); }
+  // Parkur resimleri oyunun içinden bir kez çekilip dosya olarak eklenir (test/kapak.js)
+  function trackPics() { if (!img.track.length) img.track = G.TRACKS.map((_, i) => `assets/track${i}.webp?v=2`); }
   function tracks() {
     trackPics(); show.mode = 'car'; const pos = [[20, 64], [50, 42], [80, 62]];
     put('mapS', `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#1d5145" stroke-width="15"/><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#fff3d6" stroke-width=".9" stroke-dasharray="2.4 2.4"/></svg>
@@ -130,7 +131,7 @@
       const N = this.net, pres = (p) => p && (p === N.id || N.has(p)), hub = () => { for (const q of roster) if (q.pid && pres(q.pid)) return q.pid; return N.id; }; this.hub = hub;
       const T = G.buildTrack(this.def);
       this.sim = new G.Sim(T, roster, { me, isHuman: (i) => roster[i].kind === 'human' && (!N || pres(roster[i].pid)), owns: N ? (i) => { const p = i < 6 && roster[i].pid; return (pres(p) ? p : hub()) === N.id; } : undefined, send: N ? (e) => { this.evs.push([++this.seq, e, performance.now()]); } : undefined, fx: (k, e) => this.fx(k, e) });
-      this.view = new G.RaceView(this.sim, roster, low); this.car = this.sim.cars[me]; A.mood(this.def.boss ? 2 : 1); this.hudInit();
+      this.view = new G.RaceView(this.sim, roster, low, gl); gl.toneMappingExposure = this.view.w.exp; this.car = this.sim.cars[me]; A.mood(this.def.boss ? 2 : 1); this.hudInit();
     }
     recv(id, d) { // başka tabletten gelen durum
       const s = this.sim; if (d.rd !== this.R.id) return; this.ready = this.ready || {}; this.ready[id] = 1; if (!Array.isArray(d.S)) return;
@@ -182,7 +183,7 @@
       if (this.view.cam.aspect !== W / H) { this.view.cam.aspect = W / H; this.view.cam.updateProjectionMatrix(); } gl.render(this.view.scene, this.view.cam); if (!this.over) this.hud();
       if (!this.over) { if (!N && c.fin) { this.finT += dt; if (this.finT > 2.6) this.end(s.results()); } if (N && this.hub() === N.id) { const hs = s.cars.filter(q => s.isHuman(q.i)), f = hs.filter(q => q.fin); if (f.length) this.ft = (this.ft || 0) + dt; if (f.length === hs.length && (this.fa = (this.fa || 0) + dt) > 2.2 || this.ft > 60) { const r = s.results(); this.O = r.map(q => [q.i, Math.round(q.fin * 100) / 100, q.boss]); this.end(r); } } }
       // yavaş cihazda çözünürlüğü düşür
-      if (!document.hidden) { this.stats[0] += dt; if (++this.stats[1] >= 90) { const f = this.stats[0] / 90; if (f > 1 / 42 && pr > 0.75) { pr = Math.max(0.75, pr * 0.82); this.resize = true; } this.stats = [0, 0]; } }
+      if (!document.hidden) { this.stats[0] += dt; if (++this.stats[1] >= 90) { const f = this.stats[0] / 90; if (f > 1 / 42) { if (pr > 1.05) { pr = Math.max(1, pr * 0.82); this.resize = true; } else if (this.view.w.sun.castShadow) this.view.w.sun.castShadow = false; else if (pr > 0.7) { pr = Math.max(0.7, pr * 0.85); this.resize = true; } } this.stats = [0, 0]; } }
     }
     end(res) {
       if (this.over) return; this.over = true; A.engine(0, false); hud.hidden = true; const me = res.find(r => r.i === this.me), s = this.sim, dead = s.boss && s.boss.dead, top = dead ? res.reduce((a, b) => b.boss > a.boss ? b : a) : null, pay = (r) => G.PRIZES[r.place - 1] + (dead ? 150 : 0) + (top === r ? 100 : 0); S.money += pay(me); const k = this.def.id; if (!S.best[k] || me.place < S.best[k]) S.best[k] = me.place; save(); A.play(me.place <= 3 ? 'win' : 'buy'); A.mood(0);
@@ -205,7 +206,7 @@
   function pause() { if (!race || race.over || race.paused) return; const r = race; r.paused = true; A.engine(0, false); pop(`<h2>${r.net ? 'Menü' : 'Mola'}</h2>${r.net ? '<p class="note">Arkadaşın yarışırken oyun durmaz.</p>' : ''}${toggles()}<div class="acts"><button class="btn g" data-x="out">Yarıştan çık</button><button class="btn" data-x="go">Devam</button></div>`, (d, x) => { d.style.zIndex = 5; wireTog(d); on(d, '[data-x]', b => { x(); r.paused = false; if (b.dataset.x === 'out' && race === r) { r.close(); title(); } }); }); }
   $('#pause').addEventListener('click', pause); ui.style.zIndex = 4;
   // --- döngü ---
-  let last = performance.now(); function loop(n) { if (!G.manual) requestAnimationFrame(loop); const dt = Math.min(0.1, (n - last) / 1000); last = n; if (race) race.frame(dt); else if (show && screen !== 'mapS') { const a = W / H; if (show.cam.aspect !== a) { show.cam.aspect = a; show.cam.updateProjectionMatrix(); } show.update(dt, a); gl.render(show.scene, show.cam); } }
-  G.debug = { get race() { return race; }, get net() { return net; }, S, solo, get show() { return show; }, loop };
-  (async () => { try { await Promise.all(['400 20px Bungee', '800 20px Rubik'].map(f => document.fonts.load(f, 'ğİşA'))); } catch {} show = new G.Show(); img.hero = G.HEROES.map((_, i) => portrait(i)); for (const k of Object.keys(G.WEAPONS)) img.w[k] = G.snap(gl, () => { const g = G.M.weapon(k); g.rotation.y = 0.6; return g; }, [0, 1.6, 5.2], [0, 0.2, 0], 30, 128, 128); title(); $('#load').hidden = true; requestAnimationFrame(loop); })();
+  let last = performance.now(); function loop(n) { if (!G.manual) requestAnimationFrame(loop); const dt = Math.min(0.1, (n - last) / 1000); last = n; if (race) race.frame(dt); else if (show && screen !== 'mapS') { const a = W / H; if (show.cam.aspect !== a) { show.cam.aspect = a; show.cam.updateProjectionMatrix(); } show.update(dt, a); show.render(gl); } }
+  G.debug = { gl, get race() { return race; }, get net() { return net; }, S, solo, get show() { return show; }, loop };
+  (async () => { try { await Promise.all(['400 20px Bungee', '800 20px Rubik'].map(f => document.fonts.load(f, 'ğİşA'))); } catch {} const ld = $('#load'); ld.innerHTML = '<div><h1>Gümbür Ralli</h1><i><b></b></i><p>Oyun yükleniyor</p></div>'; try { await G.R.load(k => { $('b', ld).style.width = k * 100 + '%'; }); } catch (e) { ld.innerHTML = '<div><p>Oyun dosyaları inemedi. İnterneti kontrol et.</p><button class="btn y" onclick="location.reload()">Tekrar dene</button></div>'; throw e; } G.R.init(gl); show = new G.Show(); img.hero = G.HEROES.map((_, i) => portrait(i)); for (const k of Object.keys(G.WEAPONS)) img.w[k] = G.snap(gl, () => { const g = G.M.weapon(k); g.rotation.y = 0.6; return g; }, [0, 1.6, 5.2], [0, 0.2, 0], 30, 128, 128); title(); $('#load').hidden = true; requestAnimationFrame(loop); })();
 })();

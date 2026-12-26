@@ -113,3 +113,5 @@ h1,h2,h3,.btn,.f{font-family:Bungee,"Arial Black",sans-serif;font-weight:400;lin
 .res .acts .btn{font-size:max(15px,calc(var(--u)*2.3))}
 .side{grid-template-columns:minmax(0,1fr);width:max(calc(var(--u)*39),282px)}
 #ui{overflow:hidden}
+
+#load{background:#0b0e12;color:var(--cream);text-align:center;z-index:8}#load h1{font-size:44px;margin-bottom:22px}#load i{display:block;width:min(420px,70vw);height:12px;border-radius:9px;background:#262c33;overflow:hidden;margin:auto}#load i b{display:block;height:100%;width:0;background:var(--ye);transition:width .2s}#load p{font:800 18px Rubik,sans-serif;margin:16px 0}
