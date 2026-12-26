@@ -38,4 +38,4 @@ Oyun hesap istemez, isim göndermez, yazışma ve reklam içermez. Para ve geli�
 
 ## Hız
 
-Tablet yavaş kalırsa oyun önce çözünürlüğü düşürür, sonra gölgeleri kapatır. Adresin sonuna `?low` eklenirse en hafif görüntüyle açılır.
+Tablet yavaş kalırsa oyun önce çözünürlüğü düşürür, sonra gölgeleri kapatır. Ayarlar içindeki "Hızlı görüntü" düğmesi en hafif görüntüyü açar.
