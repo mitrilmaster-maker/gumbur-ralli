@@ -116,6 +116,21 @@ def panda(v,ty):
     d=v-(E+[.42,-.42,-.45]);dr=v-(E*[-1,1,1]+[-.42,-.42,-.45]);
     for q,s in ((d,1),(dr,-1)): v=v+(hw*np.exp(-(q**2).sum(1)/.33))[:,None]*np.array([s*.34,-.05,.02])
     return v
+def p6(D): # Hamza: katman katman tortul kaya, altın damarlar, yosun
+    P,Nn=D['P'],D['N'];A,L,at,lt,ar,lr,head=limb(D);W=P+.35*(np.stack([noise3(P,.9,k) for k in (1,2,3)],-1)-.5);Q=W*[.62,1.05,.62]
+    d,e,i=worley(Q,.95,5);d2,e2,_=worley(P,2.6,8);u=(i*7919%97)/97.
+    k=triplanar('sandstone_cracks_2k_jpg/sandstone_cracks_diff_2k.jpg',P,Nn,.14).mean(-1);k=(k-k.mean())/k.std();y=W[...,1]+.5*u*3
+    band=.5+.5*np.sin(y*7.5+1.4*np.sin(y*2.3));lay=ss(.35,.65,band);fine=.5+.5*np.sin(y*38+3*fbm(P,2,3));sand=lay*ss(.45,.6,u)*(1-.8*head)
+    crack=1-ss(0,.15,e);hair=(1-ss(0,.06,e2))*.5;moss=ss(.5,.66,fbm(P,1.3,4,6)+.22*Nn[...,1]-.03)*ss(-.35,.3,Nn[...,1])*(1-head)
+    vein=(1-ss(0,.05,e))*ss(.52,.6,fbm(P,.7,3,15))*(1-moss)*(1-head)*(1-ss(.2,.7,D['w'][...,8]+D['w'][...,15]))
+    m=(1-sand*.85)*(1-moss)*(1-vein);s=sand*.85*(1-moss)*(1-vein);h=k*.012-crack*.12-hair*.02+lay*.03+fine*.008+moss*.05*fbm(P,9)
+    return base(D,m,s,vein,np.where(moss>.5,.97,.86-.03*k),z(D),h,np.clip((.7+.17*k+.12*fine)*(1-.6*crack),0,1))
+def p7(D): return base(D,z(D)+1,z(D),z(D),z(D)+.1,z(D),z(D))
+def boulder(v,ty):
+    v=bulk(1.42,1.75,1.32,1.24,.97,.06,3)(v,ty);n=normals(v);P=v[:N];W=P+.35*(np.stack([noise3(P,.9,k) for k in (1,2,3)],-1)-.5)
+    d,e,i=worley(W*[.62,1.05,.62],.95,5);H=W19[:,4];return v+n*(((ss(0,.42,e)-.5)*.3+(fbm(P,2.2,3,3)-.5)*.16)*(1-.45*H))[:,None]
+def liquid(v,ty):
+    v=bulk(1.24,1.3,1.16,1.18,1.0,.07,16)(v,ty);bm=np.zeros(N);bm[tri.ravel()]=1;v=smooth(v,bm*np.clip(1-W19[:,8]-W19[:,15]-.7*W19[:,4],0,1)*.8,14);v=smooth(v,bm*np.clip(W19[:,:4].sum(1)+W19[:,5]+W19[:,12]-.2,0,1)*.9,20);n=normals(v);return v+n*.06
 m,f_='male','female'
 SPEC={
 0:dict(mix=dict(sex={m:1},bw={('max','average'):.45,('max','max'):.55}),paint=p0,shape=rocky,grip=.5),
@@ -124,4 +139,6 @@ SPEC={
 3:dict(mix=dict(sex={m:1},bw={('max','average'):.55,('average','min'):.45}),paint=p3,shape=bulk(1.07,1.06,1.05,1.04,1,.045),grip=.4),
 4:dict(mix=dict(sex={m:.75,f_:.25},bw={('max','min'):.6,('average','average'):.4}),paint=p4,shape=bulk(1.03,1.04,1.02,1.02,1.03,.04,8),grip=.4),
 5:dict(mix=dict(sex={m:1},bw={('max','average'):.8,('average','average'):.2}),paint=p5,shape=panda,grip=.55),
+6:dict(mix=dict(sex={m:1},bw={('max','average'):.3,('max','max'):.7}),paint=p6,shape=boulder,grip=.75),
+7:dict(mix=dict(sex={m:1},bw={('max','average'):.6,('average','average'):.4}),paint=p7,shape=liquid,grip=.25),
 }

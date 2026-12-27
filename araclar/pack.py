@@ -2,7 +2,7 @@ import numpy as np,json,subprocess,os
 from PIL import Image
 W='/home/user/work/heroes/';A='/home/user/game/assets/';os.makedirs(A,exist_ok=True)
 t=np.load(W+'topo.npz');idx=t['idx'].astype(np.uint16);S=.105
-gs=[np.load(W+f'g{i}.npz') for i in range(6)]
+gs=[np.load(W+f'g{i}.npz') for i in range(8)]
 # sadeleştirme bir gövdede yapılır, aynı tepe noktaları bütün kahramanlarda kullanılır
 gs[3]['v'].astype(np.float32).tofile('/tmp/lv.bin');idx.astype(np.uint32).tofile('/tmp/li.bin')
 subprocess.run(['node','-e','''const fs=require("fs");const {MeshoptSimplifier:M}=require("/home/user/test/node_modules/meshoptimizer");(async()=>{await M.ready;const v=new Float32Array(fs.readFileSync("/tmp/lv.bin").buffer.slice(0)),i=new Uint32Array(new Uint8Array(fs.readFileSync("/tmp/li.bin")).buffer);const [o,e]=M.simplify(i,v,3,5200*3,.05);console.log(o.length/3,e);fs.writeFileSync("/tmp/lo.bin",Buffer.from(new Uint32Array(o).buffer))})()'''],check=True)
@@ -20,7 +20,7 @@ for g in gs:
     k=float(np.abs(v).max());hdr['heroes'].append(dict(k=k,pos=put(np.round(v/k*32767).astype(np.int16)),joints=np.round(f(g['joints']),4).tolist(),eye=np.round(np.r_[(e.max(0)+e.min(0))/2,(e.max(0)-e.min(0)).max()/2],4).tolist(),tip=np.round(f(g['tip']),4).tolist(),h=float(v[:,1].max())))
 j=json.dumps(hdr).encode();j+=b' '*((4-(len(j)+4)%4)%4)
 open(A+'heroes.bin','wb').write(np.uint32(len(j)).tobytes()+j+buf);print(len(j)+len(buf))
-for i in range(6):
+for i in range(7):  # 7 (su) dokusuz
     for n,r in (('c',1024),('n',1024),('o',512)):
         Image.open(W+f'h{i}_{n}.jpg').resize((r,r),Image.LANCZOS).save(A+f'h{i}_{n}.webp',quality=86,method=6)
 os.system(f'du -sh {A}')

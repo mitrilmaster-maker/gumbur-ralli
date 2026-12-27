@@ -4,8 +4,8 @@
   const THEME_ENV = { forest: 'day', canyon: 'dusk', volcano: 'night', studio: 'studio' };
   // --- yükleyici: bütün dosyalar oyun açılırken iner, sonra tarayıcı saklar ---
   R.load = async (progress) => {
-    const V = '?v=4', img = [], sizes = R.low ? 512 : 1024; let done = 0;
-    for (let i = 0; i < 6; i++) for (const k of 'con') img.push(`h${i}_${k}`);
+    const V = '?v=5', img = [], sizes = R.low ? 512 : 1024; let done = 0;
+    for (let i = 0; i < 7; i++) for (const k of 'con') img.push(`h${i}_${k}`);
     for (const g of ['dirt', 'grass', 'rock', 'sand', 'lava', 'bark']) img.push(g + '_c', g + '_n');
     img.push('needle', 'tuft', 'face', 'day', 'dusk', 'night'); const envs = ['day', 'dusk', 'night', 'studio'], total = img.length + envs.length + 1, tick = (x) => { progress(++done / total); return x; };
     const get = async (u, k) => { for (let t = 0; ; t++) try { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return await r[k](); } catch (e) { if (t > 1) throw e; await new Promise(q => setTimeout(q, 600)); } };
@@ -35,7 +35,28 @@
   };
   const SKIN = [0x8a5a3c, 0xc98d64, 0xd9a07c, 0xb97a52, 0xc98d64, 0x8a5a3c];
   // Maske dokusu rengi seçer: kırmızı ana renk, yeşil ikinci renk, mavi ışıyan yer, gerisi koyu renk.
+  R.clock = { get value() { return performance.now() / 1000 % 3600; } };
+  // Akan su: dokusuz; dalga, ışık ağı ve köpük gölgelendiricide hesaplanır. Ortası saydam, kenarı parlaktır.
+  R.water = (col, o = {}) => {
+    const lin = (c) => new THREE.Color(c), m = new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0, transparent: true, envMapIntensity: (o.env ?? 1) * 1.5 });
+    const U = m.userData.u = { uA: { value: lin(col.main) }, uB: { value: lin(col.second) }, uC: { value: lin(col.glow) }, uD: { value: lin(col.dark) }, uGl: { value: 2.4 }, uT: R.clock }; m.userData.id = 7; if (o.z) m.colorWrite = false; // z: yalnız derinlik; saydam gövdede arkadaki kol, bacak görünmez
+    const SR = 'float sr=smoothstep(.70,.712,vR.y+wv)*(1.-smoothstep(1.005,1.017,vR.y))*step(abs(vR.x),.27);';
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position;float wv=.012*sin(position.x*40.+position.z*30.);' + SR + 'transformed+=normal*.012*sr;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 uA,uB,uC,uD;uniform float uGl,uT;varying vec3 vR;
+float wh(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*4375.5);}
+float wn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(wh(i),wh(i+vec3(1,0,0)),f.x),mix(wh(i+vec3(0,1,0)),wh(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh(i+vec3(0,0,1)),wh(i+vec3(1,0,1)),f.x),mix(wh(i+vec3(0,1,1)),wh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 wq(vec3 p){return p*vec3(11.,5.,11.)+vec3(0.,uT*1.6,0.);}
+float wf(vec3 p){vec3 q=wq(p);q+=.9*vec3(wn(q*.6+7.),0.,wn(q*.6+19.));return wn(q)+.45*wn(q*2.3+3.);}`)
+        .replace('#include <map_fragment>', 'float w0=wf(vR),ct=pow(1.-abs(2.*wn(wq(vR)*1.25+w0*1.6)-1.),7.),wv=.012*sin(vR.x*40.+vR.z*30.),fo=.8*smoothstep(1.17,1.36,w0+.25*wn(vR*60.+vec3(0.,uT*3.,0.)))*wn(vR*34.+vec3(0.,uT*2.,0.));diffuseColor.rgb=mix(uD,uA,smoothstep(.25,1.1,w0));' + SR + 'float hm=sr*(1.-smoothstep(.72,.745,vR.y+wv+.012*wn(vR*70.)));fo=max(fo*(1.-sr),hm);diffuseColor.rgb=mix(diffuseColor.rgb,uD*(.5+.45*w0),sr);diffuseColor.rgb=mix(diffuseColor.rgb*.42,uB*.7,fo*.85);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition);float hx=dFdx(w0),hy=dFdy(w0);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal+.022*sign(dt)*(hx*r1+hy*r2));')
+        .replace('#include <emissivemap_fragment>', 'float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.5);totalEmissiveRadiance+=uC*(ct*(1.-.7*sr)*.2*uGl/2.4+fr*.55)+diffuseColor.rgb*.45*(1.-fo);diffuseColor.a=clamp(.74+.4*fr+.3*fo+sr,0.,1.);');
+    };
+    m.customProgramCacheKey = () => 'su'; return m;
+  };
   R.suit = (id, col, o = {}) => {
+    if (id === 7) return R.water(col, o);
     const T = R.T, m = new THREE.MeshStandardMaterial({ map: T[`h${id}_c`], normalMap: T[`h${id}_n`], roughnessMap: T[`h${id}_o`], metalnessMap: T[`h${id}_o`], aoMap: T[`h${id}_o`], roughness: 1, metalness: 1, envMapIntensity: o.env ?? 1 });
     const lin = (c) => new THREE.Color(c), U = m.userData.u = { uA: { value: lin(col.main) }, uB: { value: lin(col.second) }, uC: { value: lin(col.glow) }, uD: { value: lin(col.dark).multiplyScalar(id === 3 ? 0.32 : 1) }, uGl: { value: o.glow ?? 2.4 }, uRim: { value: o.rim ?? 0 }, uTime: { value: 0 } };
     m.normalScale.set(o.n ?? 1, o.n ?? 1); m.userData.id = id;

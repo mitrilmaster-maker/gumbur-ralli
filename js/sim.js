@@ -92,6 +92,16 @@ G.Sim = class {
       if (e.h === 4) { this.waves.push({ c: e.c, s: e.s, r: 0, max: 130, life: 0.8, col: 0x1b1a4d }); this.area(e.c, rear, 170, (o) => this.hit(o, 'dark', 4 * p, dm)); if (own) c.st.boost = 1.5; }
       if (e.h === 5) { this.waves.push({ c: e.c, s: e.s, r: 0, max: 75, life: 0.7, col: 0xffa36b }); this.area(e.c, -60, 75, (o) => this.hit(o, 'spin', 1.3 * p, dm)); if (own) c.st.boost = 3.2 * p; }
     }
+    if (e.k === 'u' && e.h === 6) { // taşlar rakiplere uçar, birkaçı yola saçılır
+      const p = e.p || 1, tas = (o) => this.shots.push({ w: 'tas', from: e.c, s: e.s, d: e.d, s0: e.s, d0: e.d, life: 0.75, fl: 0.75, h: 1, p, ...o });
+      this.waves.push({ c: e.c, s: e.s, r: 0, max: 40, life: 0.5, col: 0xffb52e }); this.area(e.c, -55, 100, (o) => tas({ to: o.i }));
+      for (let i = 0; i < 6; i++) tas({ to: -1, s1: e.s + [16, 30, 44, 60, -12, -26][i], d1: [-7, 5, -2, 8, 6, -5][i], life: 0.6 + i * 0.07, fl: 0.6 + i * 0.07 });
+    }
+    if (e.k === 'u' && e.h === 7) { // su: vurulan aracın direksiyonu kayar, yolda birikinti kalır
+      const p = e.p || 1; this.waves.push({ c: e.c, s: e.s, r: 0, max: 110, life: 1.1, col: 0x4fd0ff, su: 1 });
+      this.area(e.c, -55, 110, (o) => { this.hit(o, 'slide', 3.6 * p, { dmg: 26, from: e.c, why: 'su' }); if (this.cars[o.i]) this.waves.push({ c: o.i, s: o.dist, r: 0, max: 8, life: 0.9, col: 0x4fd0ff, su: 0.3 }); });
+      for (let i = 0; i < 5; i++) this.puddles.push({ w: 'su', from: e.c, s: e.s + [-10, 14, 30, 46, 62][i], d: [0, -6, 5, -2, 7][i], r: 3, life: 8 * p });
+    }
     if (e.k === 'b') this.drops.push({ s: e.s, d: e.d, t: 1.25, r: 4.2 });
     if (e.k === 'dead' && this.boss && !this.boss.dead) { this.boss.dead = 0.001; this.boss.hp = 0; }
     this.fx(e.k, e);
@@ -170,7 +180,7 @@ G.Sim = class {
       else if (c.h > 0 || c.vh > 0) { if (c.onRamp) { this.fx('jump', { c: c.i }); c.onRamp = false; } c.vh -= 24 * dt; c.h += c.vh * dt; if (c.h <= 0) { c.h = 0; c.vh = 0; this.fx('land', { c: c.i }); } }
     }
     if (go && c.h < 0.5) for (const p of T.pads) { const q = T.delta(sm, p.s); if (q >= 0 && q < p.len && Math.abs(c.d - p.d) < p.w) { if (st.boost < 0.8) this.fx('pad', { c: c.i }); st.boost = Math.max(st.boost, 1.1); } }
-    if (c.h < 0.8 && st.fly <= 0) for (const p of this.puddles) if (p.life > 0 && p.from !== c.i && Math.abs(T.delta(p.s, c.dist)) < p.r + 1 && Math.abs(p.d - c.d) < p.r + 0.6) { this.hit(c, p.w === 'sakiz' ? 'gum' : 'slide', p.w === 'sakiz' ? 1.4 : 1.7, { why: p.w }); if (p.w === 'kopuk') p.life = Math.min(p.life, 0.15); }
+    if (c.h < 0.8 && st.fly <= 0) for (const p of this.puddles) if (p.life > 0 && p.from !== c.i && Math.abs(T.delta(p.s, c.dist)) < p.r + 1 && Math.abs(p.d - c.d) < p.r + 0.6) { const [kind, dur] = { sakiz: ['gum', 1.4], tas: ['slow', 1.1] }[p.w] || ['slide', 1.7]; this.hit(c, kind, dur, { why: p.w }); if (p.w === 'kopuk' || p.w === 'tas') p.life = Math.min(p.life, 0.15); }
     if (go && !c.fin) c.ult = Math.min(1, c.ult + dt * 0.006 * c.charge);
     if (!c.fin && c.dist >= this.total) { c.fin = this.time; this.fx('finish', { c: c.i }); }
   }
@@ -249,6 +259,11 @@ G.Sim = class {
       if (p.w === 'karpuz') {
         const f = 1 - Math.max(0, p.life) / p.fl; p.s = G.lerp(p.s0, p.s1, f); p.d = G.lerp(p.d0, p.d1, f); p.h = 1 + Math.sin(f * Math.PI) * 9;
         if (p.life <= 0) { this.fx('boom', { s: p.s1, d: p.d1, w: 'karpuz' }); for (const o of targets) if (o.i !== p.from && Math.abs(o.dist - p.s1) < (o === this.boss ? 13 : 8.5) && Math.abs(o.d - p.d1) < 7) this.hit(o, 'spin', 1.1, { dmg: 14, from: p.from, why: 'karpuz' }); }
+        continue;
+      }
+      if (p.w === 'tas') {
+        const f = 1 - Math.max(0, p.life) / p.fl, o = p.to >= 0 ? this.body(p.to) : null; p.s = G.lerp(p.s0, o ? o.dist : p.s1, f); p.d = G.lerp(p.d0, o ? o.d : p.d1, f); p.h = 1.2 + Math.sin(f * Math.PI) * (o ? 6 : 8);
+        if (p.life <= 0) { this.fx('boom', { s: p.s, d: p.d, w: 'tas' }); if (o) this.hit(o, 'spin', 1.1 * p.p, { dmg: 26, from: p.from, why: 'tas' }); else this.puddles.push({ w: 'tas', from: p.from, s: p.s1, d: p.d1, r: 1.5, life: 7 }); }
         continue;
       }
       p.s += p.v * dt;

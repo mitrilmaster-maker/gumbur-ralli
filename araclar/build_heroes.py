@@ -127,7 +127,7 @@ exec(open('/home/user/tools/paint.py').read())
 if __name__=='__main__':
     # ortak topoloji: uv dikişlerinde ayrılmış tepe noktaları
     key=np.stack([tri.ravel(),trit.ravel()],1);u,inv=np.unique(key,axis=0,return_inverse=True);inv=inv.ravel();nv=len(u);print('vert',nv,'tri',len(tri))
-    sel=[int(x) for x in sys.argv[1].split(',')] if len(sys.argv)>1 else range(6)
+    sel=[int(x) for x in sys.argv[1].split(',')] if len(sys.argv)>1 else range(8)
     top4=np.argsort(-W19,1)[:,:4];w4=np.take_along_axis(W19,top4,1);w4/=w4.sum(1,keepdims=True)
     np.savez(OUT+'topo.npz',idx=inv.reshape(-1,3),src=u[:,0],uv=VT[u[:,1]],j=top4[u[:,0]],w=w4[u[:,0]])
     for i in sel:

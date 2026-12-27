@@ -13,6 +13,10 @@ G.HEROES = [
     bio: 'Karanlıkta parlar, cebinden alet eksik olmaz.', ult: 'KARARTMA', ultText: 'Işıkları söndürür, rakipler önünü göremeyip yavaşlar.' },
   { id: 'hircin', name: 'HIRÇIN', role: 'Vahşi dövüşçü', plate: 'HRÇ 06', main: 0xcf4a2c, second: 0xffe9cc, glow: 0xffa36b, dark: 0x4a1d18,
     bio: 'Halka kuyruklu kızıl panda. Küçük ama çok hırçın.', ult: 'KÜKREME', ultText: 'Kükreyince rakipler savrulur, kendisi hızlanır.' },
+  { id: 'hamza', name: 'HAMZA', role: 'Kaya bilekli', plate: 'HMZ 07', main: 0x68727b, second: 0x9a8562, glow: 0xffb52e, dark: 0x55702c,
+    bio: 'Taştan ve kayadan kaslı bir dev. Damarlarında altın parlar.', ult: 'TAŞ YAĞMURU', ultText: 'Çevresine koca taşlar fırlatır, çarpan rakip fırıl fırıl döner.' },
+  { id: 'aliosman', name: 'ALİ OSMAN', role: 'Su ustası', plate: 'ALO 08', main: 0x1c9fdc, second: 0xf2fbff, glow: 0x9af4ff, dark: 0x0b3f78,
+    bio: 'Baştan ayağa akan su. Belindeki dalgada balıklar yüzer.', ult: 'SU BASKINI', ultText: 'Her yere su saçar, rakiplerin direksiyonu kayar.' },
 ];
 // hız, ivme, dönüş: 1 = ortalama. kütle çarpışmada, sağlamlık etkilerin süresinde işe yarar.
 G.CARS = [

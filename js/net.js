@@ -41,6 +41,6 @@
     async create() { for (let i = 0; i < 4; i++) { const code = String(10000 + Math.floor(Math.random() * 90000)); try { return await PeerNet.host(code); } catch (e) { if (e.type !== 'unavailable-id') throw e; } } throw { type: 'network' }; },
     join: (code) => PeerNet.join(code),
     // Karşıdan gelen seçimleri güvenli aralığa çeker.
-    clean(d) { const i = (v, m) => Number.isInteger(v) && v >= 0 && v < m ? v : 0, up = {}; for (const k of ['motor', 'teker', 'zirh', 'guc', 'sarj']) up[k] = i(d.up && d.up[k], G.UP_MAX + 1); return { hero: i(d.h, 6), car: i(d.c, 6), pal: i(d.p, G.PALS.length), up }; },
+    clean(d) { const i = (v, m) => Number.isInteger(v) && v >= 0 && v < m ? v : 0, up = {}; for (const k of ['motor', 'teker', 'zirh', 'guc', 'sarj']) up[k] = i(d.up && d.up[k], G.UP_MAX + 1); return { hero: i(d.h, G.HEROES.length), car: i(d.c, 6), pal: i(d.p, G.PALS.length), up }; },
   };
 })();

@@ -3,7 +3,7 @@
   const $ = (s, p = document) => p.querySelector(s), $$ = (s, p = document) => [...p.querySelectorAll(s)], esc = (s) => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const A = G.audio, ui = $('#ui'), hud = $('#hud'), cv = $('#gl');
   // --- kayıt (yalnızca bu cihazda) ---
-  const KEY = 'gumbur1', S = Object.assign({ money: 0, hero: 0, car: 0, pal: [0, 0, 0, 0, 0, 0], names: {}, cu: {}, hu: {}, mute: false, auto: false, track: 0, best: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+  const KEY = 'gumbur1', S = Object.assign({ money: 0, hero: 0, car: 0, pal: [0, 0, 0, 0, 0, 0], names: {}, cu: {}, hu: {}, mute: false, auto: false, track: 0, best: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()); while (S.pal.length < G.HEROES.length) S.pal.push(0);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   const ORIG = G.HEROES.map(h => h.name), upTr = (s) => s.toLocaleUpperCase('tr'); const names = () => G.HEROES.forEach((h, i) => { h.name = S.names[i] || ORIG[i]; if (S.names[i]) h.plate = upTr(S.names[i].replace(/\s/g, '')).slice(0, 3) + ' ' + h.plate.slice(-2); }); names(); A.mute(S.mute);
   const ups = () => ({ ...(S.cu[S.car] || {}), ...(S.hu[S.hero] || {}) });
@@ -11,7 +11,7 @@
   const gl = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); let pr = Math.min(window.devicePixelRatio || 1, 1.75), W, H; const touch = matchMedia('(pointer:coarse)').matches; let noSh = false, slow = 0, low = S.lite || /[?&]low\b/.test(location.search) || (touch && (navigator.deviceMemory || 4) < 4); G.R.touch = touch; G.R.low = low; if (touch) pr = Math.min(pr, 1.35); if (low) pr = Math.min(pr, 1);
   const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(pr); gl.setSize(W, H, false); }; addEventListener('resize', size); size();
   let show, img = { hero: [], car: [], w: {}, track: [] }, race = null, net = null, screen = '';
-  const portrait = (i) => G.snap(gl, () => { const g = G.M.hero(i, G.colors(i, S.pal[i]), { still: true }); g.rotation.y = 0.32; return g; }, [0, 1.62, 4.4], [0, [1.42, 1.5, 1.5, 1.42, 1.42, 1.36][i], 0], [15, 14, 14.5, 14, 16, 14.5][i], 220, 220);
+  const portrait = (i) => G.snap(gl, () => { const g = G.M.hero(i, G.colors(i, S.pal[i]), { still: true }); g.rotation.y = 0.32; return g; }, [0, 1.62, 4.4], [0, [1.42, 1.5, 1.5, 1.42, 1.42, 1.36, 1.47, 1.5][i], 0], [15, 14, 14.5, 14, 16, 14.5, 15.5, 14.5][i], 220, 220);
   const carPic = (i) => G.snap(gl, () => { const g = G.M.car(i, S.hero, G.colors(S.hero, S.pal[S.hero]), { hi: true, dirt: 0.1 }); g.rotation.y = 0.7; return g; }, [0, 2.9, 11], [0, 1.1, 0], 28, 260, 220);
   const hx = G.hex, ink = (c) => { const r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255; return r * 0.3 + g * 0.59 + b * 0.11 > 150 ? '#0c211c' : '#fff'; };
 
@@ -38,9 +38,9 @@
   const readSave = (code) => {
     const m = /^GR1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/.exec(code.replace(/\s/g, '')); if (!m || sum(m[1]) !== m[2]) return null;
     try {
-      const o = Object.fromEntries(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))).map((v, i) => [PART[i], v])), int = (v, hi) => G.clamp(Math.floor(+v) || 0, 0, hi), six = [0, 1, 2, 3, 4, 5];
+      const o = Object.fromEntries(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0)))).map((v, i) => [PART[i], v])), int = (v, hi) => G.clamp(Math.floor(+v) || 0, 0, hi), six = G.HEROES.map((_, i) => i);
       const ups = (u) => Object.fromEntries(six.filter(i => u && u[i]).map(i => [i, Object.fromEntries(Object.entries(u[i]).filter(([k]) => /^[a-z]{1,8}$/i.test(k)).map(([k, v]) => [k, int(v, G.UP_MAX)]))]));
-      return { money: int(o.money, 9999999), hero: int(o.hero, 5), car: int(o.car, 5), pal: six.map(i => int(o.pal && o.pal[i], G.PALS.length - 1)), names: Object.fromEntries(six.filter(i => o.names && o.names[i]).map(i => [i, String(o.names[i]).replace(/[<>&"]/g, '').slice(0, 11)])), cu: ups(o.cu), hu: ups(o.hu), best: Object.fromEntries(G.TRACKS.filter(t => o.best && o.best[t.id]).map(t => [t.id, G.clamp(int(o.best[t.id], 6), 1, 6)])) };
+      return { money: int(o.money, 9999999), hero: int(o.hero, G.HEROES.length - 1), car: int(o.car, 5), pal: six.map(i => int(o.pal && o.pal[i], G.PALS.length - 1)), names: Object.fromEntries(six.filter(i => o.names && o.names[i]).map(i => [i, String(o.names[i]).replace(/[<>&"]/g, '').slice(0, 11)])), cu: ups(o.cu), hu: ups(o.hu), best: Object.fromEntries(G.TRACKS.filter(t => o.best && o.best[t.id]).map(t => [t.id, G.clamp(int(o.best[t.id], 6), 1, 6)])) };
     } catch { return null; }
   };
   const moveSave = () => pop(`<h2>Kaydı taşı</h2><p class="note">1. Eski oyunda kodu kopyala. 2. Yeni simgeyle açtığın oyunda aşağıya yapıştır.</p><button class="btn y" data-x="copy">Kodu kopyala</button><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kodu buraya yapıştır"><p class="note" id="cmsg">Bu oyunda şu an ${S.money} para var.</p><div class="acts"><button class="btn g" data-x="no">Kapat</button><button class="btn" data-x="load">Yükle</button></div>`, (d, x) => {
@@ -61,7 +61,7 @@
       <div class="side" style="--c:${hx(c.main)};--ct:${ink(c.main)}"><div class="chips"><span class="role">${X.role}</span><button class="sm" data-a="name">Adını değiştir</button></div><h2>${esc(X.name)}</h2><p>${X.bio}</p>
       <div class="pow"><h3>${X.ult}</h3><p>${X.ultText}</p><button class="btn y" data-a="pow">Göster</button></div>
       <div class="sw">${G.PALS.map((p, i) => { const q = G.colors(h, i); return `<button data-p="${i}" class="${S.pal[h] === i ? 'sel' : ''}" style="--a:${hx(q.main)};--b:${hx(q.second)}" aria-label="Boya ${i + 1}"></button>`; }).join('')}</div></div>
-      <div class="cards">${G.HEROES.map((o, i) => `<button class="card ${i === h ? 'sel' : ''}" data-h="${i}" style="--b:${hx(G.colors(i, S.pal[i]).main)}" ${taken.includes(i) ? 'disabled' : ''}><img src="${img.hero[i]}" alt=""><span>${esc(o.name)}</span></button>`).join('')}</div>
+      <div class="cards c8">${G.HEROES.map((o, i) => `<button class="card ${i === h ? 'sel' : ''}" data-h="${i}" style="--b:${hx(G.colors(i, S.pal[i])[i === 7 ? 'dark' : 'main'])}" ${taken.includes(i) ? 'disabled' : ''}><img src="${img.hero[i]}" alt=""><span>${esc(o.name)}</span></button>`).join('')}</div>
       <button class="btn next" data-a="ok">Seç</button>`, r => {
       on(r, '[data-h]', b => { const n = +b.dataset.h; if (n === S.hero) { show.hop = 0.6; return; } S.hero = n; save(); img.carK = ''; heroes(); });
       on(r, '[data-p]', b => { S.pal[h] = +b.dataset.p; img.hero[h] = portrait(h); img.carK = ''; save(); heroes(); });
@@ -78,7 +78,7 @@
     });
   }
   // Parkur resimleri oyunun içinden bir kez çekilip dosya olarak eklenir (test/kapak.js)
-  function trackPics() { if (!img.track.length) img.track = G.TRACKS.map((_, i) => `assets/track${i}.webp?v=4`); }
+  function trackPics() { if (!img.track.length) img.track = G.TRACKS.map((_, i) => `assets/track${i}.webp?v=5`); }
   function tracks() {
     trackPics(); show.mode = 'car'; const pos = [[20, 64], [50, 42], [80, 62]];
     put('mapS', `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#1d5145" stroke-width="15"/><path d="M-5 95C10 90 8 66 20 64S34 40 50 42 66 70 80 62 92 30 106 24" fill="none" stroke="#fff3d6" stroke-width=".9" stroke-dasharray="2.4 2.4"/></svg>
@@ -87,7 +87,7 @@
       `, r => { on(r, '[data-a]', cars); on(r, '[data-t]', b => { S.track = +b.dataset.t; save(); solo(S.track); }); });
   }
   function solo(t) {
-    const rest = (n, me) => { const l = [...Array(n).keys()].filter(i => i !== me); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } return l; }, h = rest(6, S.hero), c = rest(6, S.car);
+    const rest = (n, me) => { const l = [...Array(n).keys()].filter(i => i !== me); for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[l[i], l[j]] = [l[j], l[i]]; } return l; }, h = rest(G.HEROES.length, S.hero).slice(0, 5), c = rest(6, S.car);
     const roster = h.map((q, i) => ({ hero: q, car: c[i], pal: 0, kind: 'ai', up: {} })); roster.push({ hero: S.hero, car: S.car, pal: S.pal[S.hero], kind: 'human', up: ups() }); start(t, roster, 5);
   }
   function upgrade(back) {
@@ -110,7 +110,7 @@
     });
   }
   const mine = () => net.set({ h: S.hero, c: S.car, p: S.pal[S.hero], up: ups() });
-  function fixDup() { const me = net.get(net.id).j, t = net.ids().filter(i => i !== net.id && net.get(i).j < me).map(i => G.net.clean(net.get(i)).hero); if (t.includes(S.hero)) { const all = others().map(o => o.hero); S.hero = [0, 1, 2, 3, 4, 5].find(i => !all.includes(i)); img.carK = ''; save(); mine(); return true; } }
+  function fixDup() { const me = net.get(net.id).j, t = net.ids().filter(i => i !== net.id && net.get(i).j < me).map(i => G.net.clean(net.get(i)).hero); if (t.includes(S.hero)) { const all = others().map(o => o.hero); S.hero = G.HEROES.map((_, i) => i).find(i => !all.includes(i)); img.carK = ''; save(); mine(); return true; } }
   function wireNet() {
     mine(); net.on = (k, id) => {
       const d = id && net.get(id);
@@ -126,7 +126,7 @@
     put('lobbyS', `<div class="top"><button class="sm" data-a="back">Odadan çık</button><h2>Yarış odası</h2></div><div class="panel"><div class="acts" style="margin:0"><div><p>Odanın sayısı</p><div class="code">${esc(net.code)}</div></div>${host ? `<button class="btn" data-a="go" ${os.length ? '' : 'disabled'}>Başlat</button>` : '<p>Odayı kuran başlatınca<br>yarış açılacak.</p>'}</div>
       <div class="ppl">${[0, 1, 2, 3].map(i => all[i] ? `<div class="card" style="--b:${hx(G.colors(all[i].hero, all[i].pal).main)}"><img src="${img.hero[all[i].hero]}" alt=""><span>${all[i].me ? 'SEN' : esc(G.HEROES[all[i].hero].name)}</span></div>` : '<div class="card empty">Boş yer</div>').join('')}</div>
       <p>${msg || (os.length ? 'Kalan yerleri bilgisayar doldurur.' : 'Arkadaşın “Birlikte oyna” deyip bu sayıyı yazsın.')}</p>
-      <h3>Kahramanın</h3><div class="mini">${G.HEROES.map((o, i) => `<button data-h="${i}" class="${i === S.hero ? 'sel' : ''}" style="--b:${hx(G.colors(i, S.pal[i]).main)}" ${tk.includes(i) ? 'disabled' : ''} aria-label="${esc(o.name)}"><img src="${img.hero[i]}" alt=""></button>`).join('')}</div>
+      <h3>Kahramanın</h3><div class="mini">${G.HEROES.map((o, i) => `<button data-h="${i}" class="${i === S.hero ? 'sel' : ''}" style="--b:${hx(G.colors(i, S.pal[i])[i === 7 ? 'dark' : 'main'])}" ${tk.includes(i) ? 'disabled' : ''} aria-label="${esc(o.name)}"><img src="${img.hero[i]}" alt=""></button>`).join('')}</div>
       <h3>Aracın</h3><div class="mini">${G.CARS.map((o, i) => `<button data-c="${i}" class="${i === S.car ? 'sel' : ''}" aria-label="${o.name}"><img src="${img.car[i]}" alt=""></button>`).join('')}</div>
       <h3>Parkur</h3><div class="mini t">${G.TRACKS.map((o, i) => `<button data-t="${i}" class="${i === t ? 'sel' : ''}" ${host || i === t ? '' : 'disabled'}>${o.name}</button>`).join('')}</div></div>`, r => {
       on(r, '[data-h]', b => { S.hero = +b.dataset.h; save(); lobby(); }); on(r, '[data-c]', b => { S.car = +b.dataset.c; save(); lobby(); }); if (host) on(r, '[data-t]', b => { S.track = +b.dataset.t; save(); lobby(); });
@@ -134,7 +134,7 @@
     });
   }
   function hostStart() {
-    const ppl = net.ids().map(id => ({ pid: id, kind: 'human', ...(id === net.id ? { hero: S.hero, car: S.car, pal: S.pal[S.hero], up: ups() } : G.net.clean(net.get(id))) })), hs = [0, 1, 2, 3, 4, 5].filter(i => !ppl.some(p => p.hero === i)), cs = [5, 0, 1, 2, 3, 4].filter(i => !ppl.some(p => p.car === i)); if (ppl.length < 2) return;
+    const ppl = net.ids().map(id => ({ pid: id, kind: 'human', ...(id === net.id ? { hero: S.hero, car: S.car, pal: S.pal[S.hero], up: ups() } : G.net.clean(net.get(id))) })), hs = G.HEROES.map((_, i) => i).filter(i => !ppl.some(p => p.hero === i)).sort(() => Math.random() - 0.5), cs = [5, 0, 1, 2, 3, 4].filter(i => !ppl.some(p => p.car === i)); if (ppl.length < 2) return;
     const ai = []; while (ai.length + ppl.length < 6) ai.push({ kind: 'ai', hero: hs.shift() ?? 0, car: cs.shift() ?? 0, pal: 0, up: {} }); const R = { id: Math.random().toString(36).slice(2, 9), track: S.track, roster: [...ai, ...ppl] }; net.set({ R }); begin(R);
   }
   function begin(R) { net.lastR = R.id; const roster = R.roster.map(r => ({ ...G.net.clean({ h: r.hero, c: r.car, p: r.pal, up: r.up }), kind: r.pid ? 'human' : 'ai', pid: typeof r.pid === 'string' ? r.pid : null })); start(R.track, roster, roster.findIndex(r => r.pid === net.id), R); }
@@ -145,7 +145,7 @@
   function start(ti, roster, me, R) {
     $('#load').hidden = false; $('#load').textContent = G.TRACKS[ti].name; ui.innerHTML = ''; screen = 'race'; setTimeout(() => { race = new Race(ti, roster, me, R); hud.hidden = false; $('#load').hidden = true; if (net && R) net.set({ rd: R.id }); }, 60);
   }
-  const WHY = { pasta: 'Suratına pasta!', karpuz: 'Karpuz patladı!', tavuk: 'Tavuk çarptı!', kopuk: 'Kaydııı!', korna: 'Kulakların çınladı!', ates: 'Ateş topu!', blade: 'Demir Çene savurdu!', sakiz: 'Sakıza yapıştın!' };
+  const WHY = { pasta: 'Suratına pasta!', karpuz: 'Karpuz patladı!', tavuk: 'Tavuk çarptı!', kopuk: 'Kaydııı!', korna: 'Kulakların çınladı!', ates: 'Ateş topu!', blade: 'Demir Çene savurdu!', sakiz: 'Sakıza yapıştın!', tas: 'Taş çarptı!', su: 'Direksiyon kayıyor!' };
   class Race {
     constructor(ti, roster, me, R) {
       this.ti = ti; this.me = me; this.def = G.TRACKS[ti]; roster.forEach(r => r.col = G.colors(r.hero, r.pal)); this.roster = roster; this.net = R ? net : null; this.R = R; this.keys = {}; this.ptr = new Map(); this.evs = []; this.seq = 0; this.seen = {}; this.acc = 0; this.lastCount = 9; this.wait = 0; this.stats = [0, 0];
@@ -171,10 +171,10 @@
       const s = this.sim, c = this.car, V = this.view, mine = e.c === this.me, pos = (o) => Math.max(0, 1 - Math.abs((o.s ?? (s.cars[e.c] || c).dist) - (c?.dist || 0)) / 130); if (!c || !V) return; const vol = mine ? 1 : 0.7 * pos(k === 'pick' ? {} : e);
       if (k === 'pick') { if (mine) { A.play(e.t === 'e' ? 'pick' : 'box'); if (e.t === 'e' && c.ult >= 1 && !this.told) { this.told = 1; toast('Gücün hazır! Şimşeğe bas'); } } if (vol > 0.3) V.burst(e.s, e.d, 1.3, e.t === 'e' ? [0xffe14d, 0x57e6d8] : [0xff7a2e, 0xfff3d6], 6, 5, 0.22); }
       if (k === 'w') { A.play({ pasta: 'throw', karpuz: 'throw', tavuk: 'cluck', kopuk: 'foam', korna: 'horn', gazoz: 'boost' }[e.w], vol); if (e.t === this.me && e.w === 'tavuk') toast('Dikkat, tavuk geliyor!'); }
-      if (k === 'u') { A.play('u' + e.h, Math.max(0.4, vol)); const h = G.HEROES[e.h]; toast(mine ? h.ult + '!' : `${h.name}: ${h.ult}!`); if (mine) this.told = 0; V.shake = Math.max(V.shake, mine ? 0.9 : 0.4); const o = s.cars[e.c], cl = this.roster[e.c].col; V.burst(o.dist, o.d, 1, [cl.main, cl.second, cl.glow], 26, 13, 0.34); }
+      if (k === 'u') { A.play('u' + e.h, Math.max(0.4, vol)); const h = G.HEROES[e.h]; toast(mine ? h.ult + '!' : `${h.name}: ${h.ult}!`); if (mine) this.told = 0; V.shake = Math.max(V.shake, mine ? 0.9 : 0.4); const o = s.cars[e.c], cl = this.roster[e.c].col; if (e.h !== 7) V.burst(o.dist, o.d, 1, [cl.main, cl.second, cl.glow], 26, 13, 0.34); }
       if (k === 'splat') { A.play('splat', pos(e)); V.burst(e.s, e.d, 1.4, e.w === 'pasta' ? [0xffffff, 0xffe3ee, 0xe0a35a] : [0xffd23f, 0xffffff], 18, 8, 0.4); }
-      if (k === 'boom') { A.play('boom', pos(e)); V.burst(e.s, e.d, 0.6, e.w === 'ates' ? [0xff6b2c, 0xffe14d, 0x553344] : [0xff3b4e, 0x2f9e4f, 0xff8a94], 26, 12, 0.6); if (pos(e) > 0.8) V.shake = Math.max(V.shake, 0.6); }
-      if (k === 'hit' && mine) { A.play('hit'); V.shake = Math.max(V.shake, 0.7); toast(WHY[e.why] || { drone: 'Dronlar yapıştı!', dark: 'Işıklar söndü!', gum: 'Sakıza yapıştın!', air: 'Hortum kaptı!', spin: 'Fırıl fırıl!', slow: 'Yer sallandı!' }[e.kind] || 'Vuruldun!'); if (e.why === 'pasta') { $('#cream').style.opacity = 0.96; clearTimeout(this.cr); this.cr = setTimeout(() => $('#cream').style.opacity = 0, 1100); } if (navigator.vibrate) try { navigator.vibrate(60); } catch {} }
+      if (k === 'boom') { A.play('boom', pos(e)); V.burst(e.s, e.d, 0.6, e.w === 'tas' ? [0x8a8f94, 0xd9b585, 0x5d6166] : e.w === 'ates' ? [0xff6b2c, 0xffe14d, 0x553344] : [0xff3b4e, 0x2f9e4f, 0xff8a94], 26, 12, 0.6); if (pos(e) > 0.8) V.shake = Math.max(V.shake, 0.6); }
+      if (k === 'hit' && mine) { A.play('hit'); V.shake = Math.max(V.shake, 0.7); toast(WHY[e.why] || { drone: 'Dronlar yapıştı!', dark: 'Işıklar söndü!', gum: 'Sakıza yapıştın!', air: 'Hortum kaptı!', spin: 'Fırıl fırıl!', slow: 'Yer sallandı!' }[e.kind] || 'Vuruldun!'); if (e.why === 'pasta') { $('#cream').style.opacity = 0.96; clearTimeout(this.cr); this.cr = setTimeout(() => $('#cream').style.opacity = 0, 1100); } if (e.why === 'su') { const w = $('#wet'); w.style.opacity = 1; clearTimeout(this.wt); this.wt = setTimeout(() => w.style.opacity = 0, 2300); } if (navigator.vibrate) try { navigator.vibrate(60); } catch {} }
       if (['bump', 'jump', 'land'].includes(k) && mine) A.play(k); if (k === 'pad' && mine) A.play('boost', 0.7); if (k === 'wall' && mine) { const n = performance.now(); if (n - (this.wl || 0) > 350) { this.wl = n; A.play('bump', 0.6); } }
       if (k === 'b' && !this.bt) { this.bt = 1; toast('Kırmızı dairelerden kaç!'); } if (k === 'bosshit') { this.bh = 1; }
       if (k === 'dead') { toast('DEMİR ÇENE YENİLDİ!', 3500); A.play('boom'); A.play('win'); V.shake = 1; for (let i = 0; i < 3; i++) V.burst(s.boss.dist, s.boss.d, 2 + i, [0xffe14d, 0xff6b2c, 0xffffff, 0x57e6ff], 40, 18, 0.7); }
